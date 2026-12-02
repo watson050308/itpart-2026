@@ -36,11 +36,18 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function normalizeName(name) {
+  return (name || "").trim();
+}
+
 // 每張照片就是一張抽獎券：上傳越多張機率越高。
-// 同一個人的其他照片之後仍可再中，但已中獎的「那張照片」不會再被抽到。
+// 但每個人（以名字為準）只能中獎一次，中獎後他的所有照片都會退出抽獎池。
 function remainingEntries() {
-  const drawn = new Set((state.history || []).map((w) => w.photoURL));
-  return entries.filter((e) => !drawn.has(e.photoURL));
+  const drawn = new Set((state.history || []).map((w) => normalizeName(w.name)));
+  return entries.filter((e) => {
+    const n = normalizeName(e.name);
+    return n && !drawn.has(n);
+  });
 }
 
 function renderHistory() {
@@ -50,13 +57,13 @@ function renderHistory() {
 }
 
 function updateUI() {
-  const remaining = remainingEntries().length;
+  const remaining = new Set(remainingEntries().map((e) => normalizeName(e.name))).size;
   const drawnCount = (state.history || []).length;
-  countPill.textContent = `已上傳 ${entries.length} 張・已抽出 ${drawnCount} 張・尚未抽出 ${remaining} 張`;
+  countPill.textContent = `已上傳 ${entries.length} 張・已抽出 ${drawnCount} 位・尚未抽出 ${remaining} 位`;
   drawBtn.disabled = locked || remaining === 0;
   drawBtn.textContent = locked
     ? "抽獎中…"
-    : remaining === 0 ? (entries.length === 0 ? "還沒有人上傳照片" : "所有照片都已經抽完囉") : (drawnCount === 0 ? "🎲 開始抽獎" : "🎉 再抽一次");
+    : remaining === 0 ? (entries.length === 0 ? "還沒有人上傳照片" : "所有人都已經抽完囉") : (drawnCount === 0 ? "🎲 開始抽獎" : "🎉 再抽一次");
 }
 
 // 把 Firestore 錯誤轉成現場看得懂的說明（原始錯誤碼附在最後，方便回報）
