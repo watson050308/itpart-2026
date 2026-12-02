@@ -94,7 +94,10 @@ function pickRandomFrom(pool) {
 
 async function animateTo(next) {
   animating = true;
-  const pool = entries.length ? entries : [next.winner];
+  // 轉動畫面只出現還在抽獎池的人：排除之前輪次已中獎者（本輪的 winner 在 history 最後一筆）
+  const before = new Set((next.history || []).slice(0, -1).map((w) => (w.name || "").trim()));
+  const candidates = entries.filter((e) => !before.has((e.name || "").trim()));
+  const pool = candidates.length ? candidates : [next.winner];
 
   let delay = 70;
   for (let i = 0; i < 20; i++) {
